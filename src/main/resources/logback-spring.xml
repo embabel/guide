@@ -7,11 +7,8 @@
         <appender-ref ref="CONSOLE"/>
     </root>
 
-    <!-- Drivine logging -->
-    <logger name="org.drivine" level="TRACE"/>
-    <logger name="org.drivine.manager" level="TRACE"/>
-    <logger name="org.drivine.transaction" level="TRACE"/>
-    <logger name="org.drivine.query" level="TRACE"/>
+    <!-- Drivine logging: WARN, set in application.yml. Its statement logging records stored values
+         (users' messages among them), so it is only on in the opt-in 'local' profile. -->
 
     <!-- Application logging -->
     <logger name="com.embabel.agent.rag" level="INFO"/>
