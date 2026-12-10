@@ -154,13 +154,18 @@ class StoreLayoutUpgradeTest {
                 generateSequence { if (it.next()) it.getString(1) else null }.toList()
             }
         }
-        listOf("WebUser" to "userName", "WebUser" to "userEmail", "WebUser" to "emailVerificationToken", "Persona" to "name", "OAuthProvider" to "providerUserId")
-            .forEach { (label, property) ->
-                assertTrue(
-                    indexes.any { "\"$label\"" in it && "'$property'" in it },
-                    "No index over $label.$property in $database: $indexes",
-                )
-            }
+        listOf(
+            "WebUser" to listOf("userName"),
+            "WebUser" to listOf("userEmail"),
+            "WebUser" to listOf("emailVerificationToken"),
+            "Persona" to listOf("name"),
+            "OAuthProvider" to listOf("provider", "providerUserId"),
+        ).forEach { (label, properties) ->
+            assertTrue(
+                indexes.any { index -> "\"$label\"" in index && properties.all { "'$it'" in index } },
+                "No index over $label$properties in $database: $indexes",
+            )
+        }
     }
 
     private companion object {

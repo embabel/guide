@@ -47,8 +47,8 @@ import org.springframework.context.annotation.Configuration
  * [guide](https://github.com/liberation-data/drivine4j/blob/main/docs/19-migrating-a-store-layout.md)). Guide runs as
  * one instance, but a rolling deploy keeps the revision on the earlier Drivine serving until this one is up. A date that
  * revision writes once its row is migrated stays as text: it reads back as before, but a comparison of dates passes it
- * over, and an ordering by date may misplace it. A migration cut short and resumed after that revision wrote is refused, and the database is
- * restored from a backup.
+ * over, and an ordering by date may misplace it. A migration cut short and resumed after that revision wrote is
+ * refused, and the database is restored from a backup.
  *
  * Off with `guide.store-layout.migrate-on-startup=false`: Drivine then refuses a layout-1 graph, and it is migrated by
  * other means.
@@ -59,7 +59,7 @@ class StoreLayoutUpgrade : BeanPostProcessor {
 
     private val upgraded = linkedMapOf<String, MigrationReport?>()
 
-    /** What this start did, by database looked at: the migration's report, or null where Drivine accepted the graph as it was. */
+    /** What this start did, by database looked at: the migration's report, or null where the first connection succeeded. */
     val reports: Map<String, MigrationReport?> get() = upgraded
 
     override fun postProcessAfterInitialization(bean: Any, beanName: String): Any {
@@ -74,7 +74,7 @@ class StoreLayoutUpgrade : BeanPostProcessor {
         if (provider !is JdbcConnectionProvider || provider.type !in LAYOUT_STORES || provider.schemaRefusal != null) return null
         try {
             provider.connect().release()
-            logger.info("Store layout of database '{}': Drivine accepts the graph, nothing to migrate", name)
+            logger.info("Store layout of database '{}': the first connection succeeded, nothing to migrate", name)
             return null
         } catch (e: StoreLayoutException) {
             logger.warn("Store layout of database '{}': Drivine refuses graph '{}' as it stands ({}). Migrating it.", name, e.graph, e.message)
