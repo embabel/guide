@@ -74,7 +74,7 @@ class GuideRagServiceAdapter(
         fromUserId: String,
         onEvent: (String) -> Unit
     ): String = withContext(Dispatchers.IO) {
-        logger.info("[TRACE] sendMessage called: thread={}, user={}, message='{}'", threadId, fromUserId, message.take(100))
+        logger.info("[TRACE] sendMessage called: thread={}, user={}, message of {} chars", threadId, fromUserId, message.length)
 
         val responseBuilder = StringBuilder()
         var isComplete = false
@@ -101,7 +101,7 @@ class GuideRagServiceAdapter(
             sessionContext.dynamicChannel.currentDelegate = messageOutputChannel
 
             // Process the message with the cached session (which maintains conversation history)
-            logger.info("[TRACE] Calling onUserMessage: thread={}, message='{}'", threadId, message.take(100))
+            logger.info("[TRACE] Calling onUserMessage: thread={}, message of {} chars", threadId, message.length)
             sessionContext.session.onUserMessage(UserMessage(message))
 
             waitForResponse { isComplete }
@@ -163,13 +163,13 @@ class GuideRagServiceAdapter(
         onComplete: () -> Unit
     ): OutputChannel = object : OutputChannel {
         override fun send(event: OutputChannelEvent) {
-            logger.debug("OutputChannel received event: {}", event)
+            logger.debug("OutputChannel received event: {}", event.javaClass.simpleName)
 
             when (event) {
                 is MessageOutputChannelEvent -> handleMessageEvent(event, responseBuilder, onComplete)
                 is ProgressOutputChannelEvent -> onEvent(event.message)
                 is LoggingOutputChannelEvent -> logger.debug("Logging event: {}", event.message)
-                else -> logger.debug("Unknown event type: {}", event)
+                else -> logger.debug("Unknown event type: {}", event.javaClass.simpleName)
             }
         }
     }
@@ -184,12 +184,12 @@ class GuideRagServiceAdapter(
     ) {
         when (val msg = event.message) {
             is AssistantMessage -> {
-                logger.info("[TRACE] OutputChannel received AssistantMessage: '{}'", msg.content.take(100))
+                logger.info("[TRACE] OutputChannel received AssistantMessage of {} chars", msg.content.length)
                 responseBuilder.append(msg.content)
                 onComplete()
             }
 
-            else -> logger.debug("Received non-assistant message: {}", msg)
+            else -> logger.debug("Received non-assistant message: {}", msg.javaClass.simpleName)
         }
     }
 

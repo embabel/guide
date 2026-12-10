@@ -21,7 +21,8 @@ class DrivineStatementLoggingTest {
         val context = SpringApplicationBuilder(NoBeans::class.java)
             .profiles(*profiles)
             // application.yml asks for a servlet server; arguments outrank it, as the builder's web() doesn't
-            .run("--spring.main.web-application-type=none")
+            // src/test/resources/logback-test.xml would otherwise win over logback-spring.xml, the file this guards
+            .run("--spring.main.web-application-type=none", "--logging.config=classpath:logback-spring.xml")
         try {
             return LoggerFactory.getLogger("org.drivine.logger.StatementLogger").isDebugEnabled ||
                 LoggerFactory.getLogger("org.drivine.query.Anything").isDebugEnabled

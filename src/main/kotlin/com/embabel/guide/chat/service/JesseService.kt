@@ -101,7 +101,7 @@ class JesseService(
         } else {
             sessionId
         }
-        logger.info("[session={}] Jesse received message from webUser {}: '{}'", effectiveSessionId, fromWebUserId, message.take(100))
+        logger.info("[session={}] Jesse received a message of {} chars from webUser {}", effectiveSessionId, message.length, fromWebUserId)
 
         coroutineScope.launch {
             try {
