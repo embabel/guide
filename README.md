@@ -40,6 +40,103 @@ natural-language "Talk to the Docs" experience there.
 
 ----
 
+## Running Guide
+
+Run Guide on bare metal: a JDK and Maven wrapper on your machine, beside a database. This is the recommended way to
+run it, for development and for local MCP use. [Docker](#docker) is there too, but it doesn't build Guide for you.
+
+### What you need
+
+- **A JDK from 21 to 25.** The jar is Java 21 bytecode; CI builds and tests on 21 and 25. Maven comes with the
+  repository (`./mvnw`), and the build runs a Gradle step (`codegen-gradle`, through its own wrapper) to generate code:
+  neither needs installing.
+- **A database.** By default Guide runs on **Postgres 14 or later with the
+  [pgvector](https://github.com/pgvector/pgvector) extension**. Neo4j, FalkorDB, Memgraph and Oracle 23ai work too,
+  each under its own Spring profile: see [Switching the Graph Database](#switching-the-graph-database).
+- **An LLM provider key**, for chat from local or MCP clients: at least one of `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`,
+  `MISTRAL_API_KEY` or `DEEPSEEK_API_KEY` (looked for in that order). A hub or web deployment can leave them unset:
+  its users bring their own keys (BYOK) in **Settings → Integrations**.
+
+Embeddings are made on your machine with ONNX (`all-MiniLM-L6-v2`): Guide downloads the model, about 90 MB, to
+`~/.embabel/models` on its first start, and needs no key for it.
+
+### 1. Start the database
+
+Postgres, run however you like, as long as it has pgvector. With Docker, the compose file has one ready (Postgres 17
+with pgvector), which creates the `guide` user and database:
+
+```bash
+docker compose --profile postgres up -d
+```
+
+On a Postgres you installed yourself, create the user and database Guide connects as (the defaults are below), and
+install pgvector. On its first start Guide creates the `vector` and `pg_trgm` extensions in that database; if its user
+isn't allowed to, create them once as a superuser (`CREATE EXTENSION vector; CREATE EXTENSION pg_trgm;`).
+
+### 2. Set the environment
+
+Guide reads these settings from environment variables. The Postgres profile reads:
+
+| Variable            | Default     |
+|---------------------|-------------|
+| `POSTGRES_HOST`     | `localhost` |
+| `POSTGRES_PORT`     | `5432`      |
+| `POSTGRES_USERNAME` | `guide`     |
+| `POSTGRES_PASSWORD` | `brahmsian` |
+| `POSTGRES_DATABASE` | `guide`     |
+
+and, whatever the database:
+
+| Variable                     | What it's for                                                                    |
+|------------------------------|----------------------------------------------------------------------------------|
+| `OPENAI_API_KEY` (or another provider's key) | The server's LLM, as above                                       |
+| `EMBABEL_KEY_SECRET`         | Recommended: the AES key for users' BYOK keys, base64 of exactly 32 bytes (`openssl rand -base64 32`). Without it Guide makes a new key at each start, and keys encrypted before a restart can't be decrypted after it |
+| `GUIDE_CORS_ALLOWED_ORIGINS` | More origins a browser front-end may call from (comma-separated), added to the built-in list: local dev ports and the embabel.com hosts (`WebConfig`) |
+
+```bash
+export OPENAI_API_KEY=sk-your-key-here
+export EMBABEL_KEY_SECRET=$(openssl rand -base64 32)
+```
+
+`./mvnw` and `java` don't read a `.env` file: export the variables in your shell. (`.env` is read by Docker Compose
+and by the ingest scripts in [`scripts/`](scripts/README.md), which run Guide on Neo4j.)
+
+### 3. Run Guide
+
+```bash
+./mvnw spring-boot:run
+```
+
+or build the jar and run that:
+
+```bash
+./mvnw -DskipTests package
+java --enable-native-access=ALL-UNNAMED -jar target/guide-0.1.0-SNAPSHOT.jar
+```
+
+(`--enable-native-access` quiets the warning newer JDKs give when ONNX Runtime and the tokenizer load their native
+libraries. On JDK 25, `--sun-misc-unsafe-memory-access=allow` quiets Netty's too, as in the `Dockerfile`.
+`./mvnw spring-boot:run` passes neither, so it shows those warnings: they're harmless.)
+
+Guide listens on port `1337`, and runs on the `postgres` profile unless told otherwise
+(`spring.profiles.active` in `application.yml`). To run on another database, name its profile:
+`./mvnw spring-boot:run -Dspring-boot.run.profiles=neo4j`, or `java -Dspring.profiles.active=neo4j -jar ...`. Add the
+`local` profile for statement logging while developing (`./mvnw spring-boot:run -Dspring-boot.run.profiles=local,postgres`):
+it logs users' messages, so never on a deployment.
+
+On its first start Guide makes its tables and indexes (see
+[What Guide does to its database at startup](#what-guide-does-to-its-database-at-startup)). The database starts with
+no content: fill it with an ingest ([Loading data](#loading-data)).
+
+### 4. Check it's up
+
+```bash
+curl http://localhost:1337/api/v1/data/stats
+curl -i --max-time 3 http://localhost:1337/sse   # MCP: Content-Type: text/event-stream
+```
+
+----
+
 ## Loading data
 
 ```bash
@@ -119,16 +216,7 @@ Guide's content is kept in step by the Export Seed Database workflow here, which
 
 [embabel-chat-store](https://github.com/embabel/embabel-chat-store) and [embabel-agent-rag-graph](https://github.com/embabel/embabel-agent-rag-graph) (see [`GraphObjectManagerStore`](https://github.com/embabel/embabel-agent-rag-graph/blob/main/src/main/kotlin/com/embabel/agent/rag/graph/GraphObjectManagerStore.kt)) use Drivine's `StatelessGraphObjectManager`, which generates openCypher in each engine's dialect, SQL/PGQ for Oracle, or plain SQL for Postgres.
 
-### Running locally on Postgres
-
-```bash
-docker compose --profile postgres up -d   # Postgres 17 with pgvector, on 5432
-./mvnw clean spring-boot:run              # the postgres profile, the default
-```
-
-Guide makes its tables, indexes and extensions in the `guide` database on first start, and keeps them up to date on
-each start after (see [What Guide does to its database at startup](#what-guide-does-to-its-database-at-startup)). The
-database starts empty: fill it with an ingest (see [Loading data](#loading-data)).
+Running on Postgres is the path in [Running Guide](#running-guide).
 
 ### Switching at startup
 
@@ -174,15 +262,7 @@ Oracle runs from `gvenzl/oracle-free:23-faststart` and wants about 2 GB of memor
 
 The user is created only when the `oracle_data` volume is new: after changing the username or password, stop the container and remove its volume (`docker rm -f embabel-oracle && docker volume rm guide_oracle_data`, which deletes the Oracle data), or create the user yourself. `docker compose down -v` would remove the Neo4j volume as well. Guide makes its tables on startup, and the RAG store is filled by an ingest as on any other backend.
 
-Postgres runs from `pgvector/pgvector:pg17`: Postgres 17 with the pgvector extension, which vector search uses. On first start the image creates the user and its database, and the `postgres` Spring profile connects as that user. On startup Guide makes its tables in that database, and the `vector` and `pg_trgm` extensions (pg_trgm backs full-text search). The profile reads all of these; compose reads the port, username, password and database:
-
-| Variable            | Default     |
-|---------------------|-------------|
-| `POSTGRES_HOST`     | `localhost` |
-| `POSTGRES_PORT`     | `5432`      |
-| `POSTGRES_USERNAME` | `guide`     |
-| `POSTGRES_PASSWORD` | `brahmsian` |
-| `POSTGRES_DATABASE` | `guide`     |
+Postgres runs from `pgvector/pgvector:pg17`: Postgres 17 with the pgvector extension, which vector search uses. On first start the image creates the user and its database, and the `postgres` Spring profile connects as that user. On startup Guide makes its tables in that database, and the `vector` and `pg_trgm` extensions (pg_trgm backs full-text search). Compose reads the same `POSTGRES_PORT`, `POSTGRES_USERNAME`, `POSTGRES_PASSWORD` and `POSTGRES_DATABASE` as the profile (see [Set the environment](#2-set-the-environment)).
 
 As with Oracle, the user and database are created only when the `postgres_data` volume is new: after changing them, stop the container and remove its volume (`docker rm -f embabel-postgres && docker volume rm guide_postgres_data`, which deletes the Postgres data), or create them yourself.
 
@@ -222,7 +302,7 @@ So the database user Guide connects as needs to create and alter the graph's tab
 
 ## Viewing and Deleting Data
 
-Go to the Neo Browser at http://localhost:7474/browser/
+On Neo4j (for the other stores, see [Browsing data](#browsing-data)): go to the Neo Browser at http://localhost:7474/browser/
 
 Log in with username `neo4j` and password `brahmsian` (or your custom password if you set one).
 
@@ -560,50 +640,58 @@ For a fully-fledged client, see [hub.embabel.com](https://hub.embabel.com).
 
 ## Docker
 
+Docker runs Guide on Neo4j in containers. It isn't the recommended way to run Guide ([Running Guide](#running-guide)
+is), and it doesn't build Guide: you build the jar on your machine first, so you need the JDK anyway.
+
+### What the Dockerfile does
+
+The [`Dockerfile`](Dockerfile) is a single stage, a runtime image only. It:
+
+- starts from `eclipse-temurin:25-jre-jammy` (Ubuntu, not Alpine: ONNX Runtime needs `libstdc++`);
+- installs `curl` and downloads the ONNX embedding model (`all-MiniLM-L6-v2`) into the image;
+- copies **`guide-app.jar` from the repository root**, which you have to put there (it's in `.gitignore`);
+- runs it with `java -jar`, port `1337` exposed.
+
+So a fresh clone doesn't build until the jar is in place: `COPY guide-app.jar` fails with no such file. Build it and
+copy it there first:
+
+```bash
+./mvnw -DskipTests package
+cp target/guide-0.1.0-SNAPSHOT.jar guide-app.jar
+```
+
+Rebuild and copy again after each change, or the image keeps the old jar.
+
 ### Start (Docker Compose)
 
-Start `neo4j` + `guide` (the Java application, on the `neo4j` profile):
+The `guide` service is in the `java` compose profile and depends on `neo4j`, which is in the `neo4j` profile, so
+name both (with `--profile java` alone Compose refuses the project: `service "guide" depends on undefined service
+"neo4j"`):
 
 ```bash
-docker compose --profile java up --build -d
+docker compose --profile neo4j --profile java up --build -d
 ```
 
-#### Docker Build Details
+The `guide` container runs on the `neo4j` Spring profile (`SPRING_PROFILES_ACTIVE=neo4j` in `compose.yaml`), against
+the `neo4j` container.
 
-The Dockerfile uses a multi-stage build that compiles the application from source inside the container. This means:
+#### Running Neo4j only
 
-- ✅ Works from a fresh clone (no Java/Maven installation required locally)
-- ✅ Only Docker is needed to build and run
-- ⚠️ First build takes ~2-3 minutes (Maven compilation inside Docker)
-
-The build process:
-1. Stage 1: Uses `maven:3.9-eclipse-temurin-25` to compile the application
-2. Stage 2: Uses lightweight `eclipse-temurin:25-jre-jammy` runtime image with the compiled JAR
-
-This approach ensures consistency across environments and simplifies onboarding for new contributors.
-
-#### Running Neo4j only (for local Java development)
-
-If you're running the Java application locally on Neo4j (e.g., from your IDE, with the `neo4j` profile), you can start only Neo4j:
-
-```bash
-COMPOSE_PROFILES= docker compose up -d
-```
-
-Or equivalently:
+To run Guide on bare metal against Neo4j in Docker (the `neo4j` Spring profile), start only Neo4j:
 
 ```bash
 docker compose up neo4j -d
 ```
 
-This is useful during development when you want faster iteration with your local Java process.
+Naming a service starts it whatever its profile. Plain `docker compose up -d` starts nothing: every service is in a
+profile.
 
 #### Port conflicts
 
-If port `1337` is already in use (for example, the `chatbot` app is running), override the exposed port:
+If port `1337` is already in use, override the exposed port:
 
 ```bash
-GUIDE_PORT=1338 docker compose --profile java up --build -d
+GUIDE_PORT=1338 docker compose --profile neo4j --profile java up --build -d
 ```
 
 This maps container port `1337` → host port `1338`, so MCP SSE becomes:
@@ -616,15 +704,14 @@ Docker Compose supports environment variable overrides. You can set them inline 
 `.env` file next to `compose.yaml` (Docker Compose auto-loads it).
 
 - **`GUIDE_PORT`**: override host port mapping (default `1337`)
-- **`OPENAI_API_KEY`**: required for LLM calls
+- **`OPENAI_API_KEY`**: the server's LLM key, passed into the `guide` container
 - **`NEO4J_VERSION` / `NEO4J_USERNAME` / `NEO4J_PASSWORD`**: Neo4j settings (optional)
-- **`DISCORD_TOKEN`**: optional, to enable the Discord bot
 
 #### LLM API key
 
-For local/MCP use, the `guide` container needs at least one LLM provider key. Supported providers (in auto-detection order): `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `MISTRAL_API_KEY`, `DEEPSEEK_API_KEY`.
-
-For hub/web deployments, no server-side key is needed — users bring their own via **Settings → Integrations**.
+`compose.yaml` passes only `OPENAI_API_KEY` into the `guide` container. `ANTHROPIC_API_KEY`, `MISTRAL_API_KEY`,
+`DEEPSEEK_API_KEY` and `EMBABEL_KEY_SECRET` don't reach it, even when set in `.env`: add them to the service's
+`environment` to use them.
 
 1. **Create a `.env` file** next to `compose.yaml`:
 
@@ -635,7 +722,7 @@ OPENAI_API_KEY=sk-your-key-here
 2. **Or pass it inline**:
 
 ```bash
-OPENAI_API_KEY=sk-... docker compose --profile java up --build -d
+OPENAI_API_KEY=sk-... docker compose --profile neo4j --profile java up --build -d
 ```
 
 #### Verify MCP
@@ -650,31 +737,28 @@ You should see `Content-Type: text/event-stream` and an `event:endpoint` line.
 #### Stop
 
 ```bash
-docker compose --profile java down --remove-orphans
+docker compose --profile neo4j --profile java down --remove-orphans
 ```
 
 ### Environment Variables
 
+What the `neo4j` and `guide` services read (the other stores' services read their own, such as `POSTGRES_*` and `ORACLE_*`: see `compose.yaml`):
+
 | Variable           | Default                        | Description                                      |
 |--------------------|--------------------------------|--------------------------------------------------|
-| `COMPOSE_PROFILES` | `java`                         | Set to empty to run Neo4j only (no Java service) |
+| `GUIDE_PORT`       | `1337`                         | Host port for the `guide` container              |
 | `NEO4J_VERSION`    | `2025.10.1-community-bullseye` | Neo4j Docker image tag                           |
 | `NEO4J_USERNAME`   | `neo4j`                        | Neo4j username                                   |
 | `NEO4J_PASSWORD`   | `brahmsian`                    | Neo4j password                                   |
 | `NEO4J_HTTP_PORT`  | `7474`                         | Neo4j HTTP port                                  |
 | `NEO4J_BOLT_PORT`  | `7687`                         | Neo4j Bolt port                                  |
 | `NEO4J_HTTPS_PORT` | `7473`                         | Neo4j HTTPS port                                 |
-| `OPENAI_API_KEY`   | (optional)                     | OpenAI API key (or any one provider key below)   |
-| `ANTHROPIC_API_KEY`| (optional)                     | Anthropic API key                                |
-| `MISTRAL_API_KEY`  | (optional)                     | Mistral API key                                  |
-| `DEEPSEEK_API_KEY` | (optional)                     | DeepSeek API key                                 |
-| `EMBABEL_KEY_SECRET`| (recommended)                 | AES key for BYOK key encryption (`openssl rand -base64 32`) |
-| `DISCORD_TOKEN`    | (optional)                     | Discord bot token                                |
+| `OPENAI_API_KEY`   | (optional)                     | OpenAI API key, passed into the `guide` container |
 
 Example:
 
 ```bash
-NEO4J_PASSWORD=mysecretpassword OPENAI_API_KEY=sk-... GUIDE_PORT=1338 docker compose --profile java up --build -d
+NEO4J_PASSWORD=mysecretpassword OPENAI_API_KEY=sk-... GUIDE_PORT=1338 docker compose --profile neo4j --profile java up --build -d
 ```
 
 ## Testing
