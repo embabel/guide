@@ -75,8 +75,7 @@ isn't allowed to, create them once as a superuser (`CREATE EXTENSION vector; CRE
 
 ### 2. Set the environment
 
-Guide reads its settings from environment variables (or `-D` system properties of the same names). The Postgres
-profile reads:
+Guide reads these settings from environment variables. The Postgres profile reads:
 
 | Variable            | Default     |
 |---------------------|-------------|
@@ -91,8 +90,8 @@ and, whatever the database:
 | Variable                     | What it's for                                                                    |
 |------------------------------|----------------------------------------------------------------------------------|
 | `OPENAI_API_KEY` (or another provider's key) | The server's LLM, as above                                       |
-| `EMBABEL_KEY_SECRET`         | Recommended: the AES key for users' BYOK keys (`openssl rand -base64 32`). Without it Guide makes a new key at each start, and keys encrypted before a restart can't be decrypted after it |
-| `GUIDE_CORS_ALLOWED_ORIGINS` | Origins a browser front-end may call from; none by default                      |
+| `EMBABEL_KEY_SECRET`         | Recommended: the AES key for users' BYOK keys, base64 of exactly 32 bytes (`openssl rand -base64 32`). Without it Guide makes a new key at each start, and keys encrypted before a restart can't be decrypted after it |
+| `GUIDE_CORS_ALLOWED_ORIGINS` | More origins a browser front-end may call from (comma-separated), added to the built-in list: local dev ports and the embabel.com hosts (`WebConfig`) |
 
 ```bash
 export OPENAI_API_KEY=sk-your-key-here
@@ -100,7 +99,7 @@ export EMBABEL_KEY_SECRET=$(openssl rand -base64 32)
 ```
 
 `./mvnw` and `java` don't read a `.env` file: export the variables in your shell. (`.env` is read by Docker Compose
-and by the ingest scripts in [`scripts/`](scripts/README.md).)
+and by the ingest scripts in [`scripts/`](scripts/README.md), which run Guide on Neo4j.)
 
 ### 3. Run Guide
 
@@ -115,13 +114,15 @@ or build the jar and run that:
 java --enable-native-access=ALL-UNNAMED -jar target/guide-0.1.0-SNAPSHOT.jar
 ```
 
-(`--enable-native-access` quiets JDK 22+'s warning about ONNX Runtime's native library; leave it out on JDK 21.)
+(`--enable-native-access` quiets the warning newer JDKs give when ONNX Runtime and the tokenizer load their native
+libraries. On JDK 25, `--sun-misc-unsafe-memory-access=allow` quiets Netty's too, as in the `Dockerfile`.
+`./mvnw spring-boot:run` passes neither, so it shows those warnings: they're harmless.)
 
 Guide listens on port `1337`, and runs on the `postgres` profile unless told otherwise
 (`spring.profiles.active` in `application.yml`). To run on another database, name its profile:
 `./mvnw spring-boot:run -Dspring-boot.run.profiles=neo4j`, or `java -Dspring.profiles.active=neo4j -jar ...`. Add the
-`local` profile (`local,postgres`) for statement logging while developing: it logs users' messages, so never on a
-deployment.
+`local` profile for statement logging while developing (`./mvnw spring-boot:run -Dspring-boot.run.profiles=local,postgres`):
+it logs users' messages, so never on a deployment.
 
 On its first start Guide makes its tables and indexes (see
 [What Guide does to its database at startup](#what-guide-does-to-its-database-at-startup)). The database starts with
@@ -301,7 +302,7 @@ So the database user Guide connects as needs to create and alter the graph's tab
 
 ## Viewing and Deleting Data
 
-Go to the Neo Browser at http://localhost:7474/browser/
+On Neo4j (for the other stores, see [Browsing data](#browsing-data)): go to the Neo Browser at http://localhost:7474/browser/
 
 Log in with username `neo4j` and password `brahmsian` (or your custom password if you set one).
 
@@ -712,8 +713,6 @@ Docker Compose supports environment variable overrides. You can set them inline 
 `DEEPSEEK_API_KEY` and `EMBABEL_KEY_SECRET` don't reach it, even when set in `.env`: add them to the service's
 `environment` to use them.
 
-For hub/web deployments, no server-side key is needed — users bring their own via **Settings → Integrations**.
-
 1. **Create a `.env` file** next to `compose.yaml`:
 
 ```bash
@@ -743,7 +742,7 @@ docker compose --profile neo4j --profile java down --remove-orphans
 
 ### Environment Variables
 
-What `compose.yaml` reads:
+What the `neo4j` and `guide` services read (the other stores' services read their own, such as `POSTGRES_*` and `ORACLE_*`: see `compose.yaml`):
 
 | Variable           | Default                        | Description                                      |
 |--------------------|--------------------------------|--------------------------------------------------|
