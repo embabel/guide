@@ -37,7 +37,8 @@ import org.springframework.context.annotation.Configuration
  *    constraint may find colliding, or a graph it can't migrate, fails startup with its report, the graph unchanged.
  *    Undeclared values are not refused: they are kept as layout 1 held them, and logged as candidates.
  * 3. The migration, which rewrites each row once, in batches, and stamps the graph. A migration stopped part way (the
- *    process killed, a statement failed) is resumed by the next start. One that doesn't end migrated fails startup.
+ *    process killed, a statement failed) is resumed by the next start. One that doesn't end migrated fails startup,
+ *    unless it finds the graph current, migrated meanwhile by another start.
  *
  * Each step is logged, with the report's counts, the properties it would leave as they are (its candidates) and its notes.
  * The migration drops layout 1's indexes and makes none: Drivine's schema manager and the RAG store's provisioning make
@@ -87,7 +88,7 @@ class StoreLayoutUpgrade : BeanPostProcessor {
             Status.DRY_RUN -> if (dryRun.collisions.isNotEmpty()) refuse(name, dryRun, "keys a uniqueness constraint holds may collide")
             Status.IN_PROGRESS -> logger.info("Store layout of database '{}': resuming the migration begun before", name)
             // Drivine refused the graph, yet the dry run finds it current or empty: it was migrated by another meanwhile.
-            Status.CURRENT, Status.EMPTY -> return dryRun
+            Status.CURRENT, Status.EMPTY -> return null
             else -> refuse(name, dryRun, "the dry run ended ${dryRun.status}")
         }
 

@@ -24,7 +24,7 @@ import org.testcontainers.utility.MountableFile
  * vector and text search over them, the user, the chat sessions, their messages and the stats over their dates. A second
  * start finds it migrated and does nothing.
  *
- * The copy, `store-layout-1/guide.sql.gz`, is a `pg_dump --no-owner` of the database [StoreLayoutFixtureWriter] wrote on
+ * The copy, `store-layout-1/guide.sql.gz`, is a `pg_dump --no-owner --no-privileges` of the database [StoreLayoutFixtureWriter] wrote on
  * Guide before its move to Drivine 10, and `store-layout-1/expected.json` what that Guide read back from it. The
  * checkout's path in the ingested documents' URIs was replaced with `/workspace/guide`.
  */
