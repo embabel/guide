@@ -94,10 +94,10 @@ guide:
       - https://medium.com/embabel/the-very-slowly-ticking-time-bomb-in-your-graph-persistence-stack-6da1a8da9515
       - https://medium.com/embabel/the-voice-the-word-and-the-wheel-d6e2ef2ab26e
 
-  # Route specific URL patterns through alternate fetchers.
-  # Medium is handled programmatically by MediumArchiveContentFetcher
-  # (registered in RagConfiguration), which walks per-author monthly RSS
-  # archives to retrieve articles aged out of the main feed.
+  # Route specific URL patterns through alternate fetchers, checked after the Medium route.
+  # Medium URLs are routed in code (RagConfiguration.hierarchicalContentReader): the author's or
+  # publication's RSS feed first, which holds only its 10 latest posts, then a direct fetch,
+  # which Medium's bot protection currently answers with HTTP 403 (#23).
   fetch-routes: []
 
   # Local directories to ingest (full tree). Paths are absolute or relative to working directory.
