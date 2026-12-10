@@ -168,7 +168,7 @@ class GuideRagServiceAdapter(
             when (event) {
                 is MessageOutputChannelEvent -> handleMessageEvent(event, responseBuilder, onComplete)
                 is ProgressOutputChannelEvent -> onEvent(event.message)
-                is LoggingOutputChannelEvent -> logger.debug("Logging event: {}", event.message)
+                is LoggingOutputChannelEvent -> logger.debug("Logging event of {} chars", event.message.length)
                 else -> logger.debug("Unknown event type: {}", event.javaClass.simpleName)
             }
         }

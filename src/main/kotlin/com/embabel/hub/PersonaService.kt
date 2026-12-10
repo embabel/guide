@@ -118,8 +118,8 @@ class PersonaService(
         voice: String?,
         effects: List<AudioEffect>?,
     ): PersonaDto {
-        logger.info("[PATCH] updatePersona called: userId={}, personaId={}, name={}, prompt={}, voice={}, effects={}",
-            userId, personaId, name, prompt?.take(50), voice, effects)
+        logger.info("[PATCH] updatePersona called: userId={}, personaId={}, name={}, prompt of {} chars, voice={}, effects={}",
+            userId, personaId, name, prompt?.length ?: 0, voice, effects)
         val internalId = resolveInternalId(userId)
         val existing = personaRepository.findById(personaId)
             ?: throw NotFoundException("Persona not found: $personaId")

@@ -19,7 +19,7 @@ class AnonymousPrincipalHandshakeHandler(
         wsHandler: WebSocketHandler,
         attributes: MutableMap<String, Any>
     ): Principal {
-        logger.info("WebSocket handshake - URI: ${request.uri}")
+        logger.info("WebSocket handshake - path: ${request.uri.path}")
 
         // First check if there's already a principal from Spring Security
         val existing = request.principal

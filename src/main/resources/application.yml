@@ -182,14 +182,15 @@ embabel:
 logging:
   level:
     com.embabel.agent.rag: INFO
-    com.embabel.agent.rag.tools: DEBUG
-    com.embabel.agent.rag.pipeline: DEBUG
+    # The RAG, graph and chat-store libraries log search queries, entity names and session titles at DEBUG
+    # (derived from users' messages), so those loggers are at INFO here and at DEBUG only in 'local' below.
+    com.embabel.agent.rag.tools: INFO
+    com.embabel.agent.rag.pipeline: INFO
     # Drivine logging. Its statements carry their parameters, the values Guide stores (users' messages
     # among them), so statement logging is on only in the opt-in 'local' profile at the end of this file.
     org.drivine: WARN
-    com.embabel.agent.rag.graph: DEBUG # GraphObjectManagerStore provisioning / search
-    # Chat store debugging
-    com.embabel.chat.store: DEBUG
+    com.embabel.agent.rag.graph: INFO # GraphObjectManagerStore provisioning / search
+    com.embabel.chat.store: INFO
     # WebSocket and Chat logging
     org.springframework.web.socket: INFO
     org.springframework.messaging: INFO
@@ -297,4 +298,8 @@ spring:
 logging:
   level:
     org.drivine.manager: DEBUG
+    com.embabel.agent.rag.tools: DEBUG
+    com.embabel.agent.rag.pipeline: DEBUG
+    com.embabel.agent.rag.graph: DEBUG
+    com.embabel.chat.store: DEBUG
     org.drivine.logger: DEBUG          # drivine query statements (StatementLogger) — full Cypher + params
