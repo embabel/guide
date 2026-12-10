@@ -1,0 +1,441 @@
+{
+  "$comment": "Drivine model file: this module's fragments, relationship fragments and views, written by the build. Drivine Studio reads it to browse the model and query the data. Keep it in source control: the build rewrites it when the model changes, and CI checks that it is current. Format: https://github.com/liberation-data/drivine-cypher-spec/tree/main/model",
+  "format": "drivine-model/1",
+  "generator": {
+    "library": "drivine4j",
+    "version": "10.1.0",
+    "language": "kotlin"
+  },
+  "module": "codegen-gradle",
+  "fragments": [
+    {
+      "id": "com.embabel.guide.domain.AnonymousWebUserData",
+      "name": "AnonymousWebUserData",
+      "labels": [
+        "WebUser",
+        "Anonymous"
+      ],
+      "nodeId": "id",
+      "properties": [
+        {
+          "name": "displayName",
+          "stored": "displayName",
+          "type": "string",
+          "nullable": false,
+          "source": "kotlin.String"
+        },
+        {
+          "name": "emailVerificationExpiry",
+          "stored": "emailVerificationExpiry",
+          "type": "datetime",
+          "nullable": true,
+          "source": "java.time.Instant"
+        },
+        {
+          "name": "emailVerificationToken",
+          "stored": "emailVerificationToken",
+          "type": "string",
+          "nullable": true,
+          "source": "kotlin.String"
+        },
+        {
+          "name": "emailVerified",
+          "stored": "emailVerified",
+          "type": "boolean",
+          "nullable": false,
+          "source": "kotlin.Boolean"
+        },
+        {
+          "name": "id",
+          "stored": "id",
+          "type": "string",
+          "nullable": false,
+          "source": "kotlin.String"
+        },
+        {
+          "name": "passwordHash",
+          "stored": "passwordHash",
+          "type": "string",
+          "nullable": true,
+          "source": "kotlin.String"
+        },
+        {
+          "name": "refreshToken",
+          "stored": "refreshToken",
+          "type": "string",
+          "nullable": true,
+          "source": "kotlin.String"
+        },
+        {
+          "name": "userEmail",
+          "stored": "userEmail",
+          "type": "string",
+          "nullable": true,
+          "source": "kotlin.String"
+        },
+        {
+          "name": "userName",
+          "stored": "userName",
+          "type": "string",
+          "nullable": false,
+          "source": "kotlin.String"
+        }
+      ]
+    },
+    {
+      "id": "com.embabel.guide.domain.FeedbackData",
+      "name": "FeedbackData",
+      "labels": [
+        "Feedback"
+      ],
+      "nodeId": "id",
+      "properties": [
+        {
+          "name": "comment",
+          "stored": "comment",
+          "type": "string",
+          "nullable": true,
+          "source": "kotlin.String"
+        },
+        {
+          "name": "createdAt",
+          "stored": "createdAt",
+          "type": "datetime",
+          "nullable": false,
+          "source": "java.time.Instant"
+        },
+        {
+          "name": "helpful",
+          "stored": "helpful",
+          "type": "boolean",
+          "nullable": false,
+          "source": "kotlin.Boolean"
+        },
+        {
+          "name": "id",
+          "stored": "id",
+          "type": "string",
+          "nullable": false,
+          "source": "kotlin.String"
+        },
+        {
+          "name": "page",
+          "stored": "page",
+          "type": "string",
+          "nullable": false,
+          "source": "kotlin.String"
+        },
+        {
+          "name": "userId",
+          "stored": "userId",
+          "type": "string",
+          "nullable": true,
+          "source": "kotlin.String"
+        }
+      ]
+    },
+    {
+      "id": "com.embabel.guide.domain.OAuthProviderData",
+      "name": "OAuthProviderData",
+      "labels": [
+        "OAuthProvider"
+      ],
+      "nodeId": "id",
+      "properties": [
+        {
+          "name": "avatarUrl",
+          "stored": "avatarUrl",
+          "type": "string",
+          "nullable": true,
+          "source": "kotlin.String"
+        },
+        {
+          "name": "displayName",
+          "stored": "displayName",
+          "type": "string",
+          "nullable": true,
+          "source": "kotlin.String"
+        },
+        {
+          "name": "email",
+          "stored": "email",
+          "type": "string",
+          "nullable": true,
+          "source": "kotlin.String"
+        },
+        {
+          "name": "id",
+          "stored": "id",
+          "type": "string",
+          "nullable": false,
+          "source": "kotlin.String"
+        },
+        {
+          "name": "provider",
+          "stored": "provider",
+          "type": "string",
+          "nullable": false,
+          "source": "kotlin.String"
+        },
+        {
+          "name": "providerUserId",
+          "stored": "providerUserId",
+          "type": "string",
+          "nullable": false,
+          "source": "kotlin.String"
+        }
+      ]
+    },
+    {
+      "id": "com.embabel.guide.domain.PersonaData",
+      "name": "PersonaData",
+      "labels": [
+        "Persona"
+      ],
+      "nodeId": "id",
+      "properties": [
+        {
+          "name": "description",
+          "stored": "description",
+          "type": "string",
+          "nullable": true,
+          "source": "kotlin.String"
+        },
+        {
+          "name": "effects",
+          "stored": "effects",
+          "type": "list",
+          "of": "enum",
+          "nullable": true,
+          "source": "kotlin.collections.List<com.embabel.hub.AudioEffect>"
+        },
+        {
+          "name": "id",
+          "stored": "id",
+          "type": "string",
+          "nullable": false,
+          "source": "kotlin.String"
+        },
+        {
+          "name": "isSystem",
+          "stored": "isSystem",
+          "type": "boolean",
+          "nullable": false,
+          "source": "kotlin.Boolean"
+        },
+        {
+          "name": "name",
+          "stored": "name",
+          "type": "string",
+          "nullable": false,
+          "source": "kotlin.String"
+        },
+        {
+          "name": "prompt",
+          "stored": "prompt",
+          "type": "string",
+          "nullable": false,
+          "source": "kotlin.String"
+        },
+        {
+          "name": "voice",
+          "stored": "voice",
+          "type": "string",
+          "nullable": true,
+          "source": "kotlin.String"
+        }
+      ]
+    },
+    {
+      "id": "com.embabel.guide.domain.WebUserData",
+      "name": "WebUserData",
+      "labels": [
+        "WebUser"
+      ],
+      "nodeId": "id",
+      "subtypesComplete": false,
+      "properties": [
+        {
+          "name": "displayName",
+          "stored": "displayName",
+          "type": "string",
+          "nullable": false,
+          "source": "kotlin.String"
+        },
+        {
+          "name": "emailVerificationExpiry",
+          "stored": "emailVerificationExpiry",
+          "type": "datetime",
+          "nullable": true,
+          "source": "java.time.Instant"
+        },
+        {
+          "name": "emailVerificationToken",
+          "stored": "emailVerificationToken",
+          "type": "string",
+          "nullable": true,
+          "source": "kotlin.String"
+        },
+        {
+          "name": "emailVerified",
+          "stored": "emailVerified",
+          "type": "boolean",
+          "nullable": false,
+          "source": "kotlin.Boolean"
+        },
+        {
+          "name": "id",
+          "stored": "id",
+          "type": "string",
+          "nullable": false,
+          "source": "kotlin.String"
+        },
+        {
+          "name": "passwordHash",
+          "stored": "passwordHash",
+          "type": "string",
+          "nullable": true,
+          "source": "kotlin.String"
+        },
+        {
+          "name": "refreshToken",
+          "stored": "refreshToken",
+          "type": "string",
+          "nullable": true,
+          "source": "kotlin.String"
+        },
+        {
+          "name": "userEmail",
+          "stored": "userEmail",
+          "type": "string",
+          "nullable": true,
+          "source": "kotlin.String"
+        },
+        {
+          "name": "userName",
+          "stored": "userName",
+          "type": "string",
+          "nullable": false,
+          "source": "kotlin.String"
+        }
+      ]
+    }
+  ],
+  "relationshipFragments": [],
+  "views": [
+    {
+      "id": "com.embabel.guide.domain.AnonymousGuideUser",
+      "name": "AnonymousGuideUser",
+      "root": {
+        "field": "core",
+        "fragment": "com.embabel.guide.domain.GuideUserData"
+      },
+      "relationships": [
+        {
+          "field": "persona",
+          "type": "USES_PERSONA",
+          "direction": "OUTGOING",
+          "target": "com.embabel.guide.domain.PersonaData",
+          "many": false,
+          "required": true
+        },
+        {
+          "field": "webUser",
+          "type": "IS_WEB_USER",
+          "direction": "OUTGOING",
+          "target": "com.embabel.guide.domain.AnonymousWebUserData",
+          "many": false,
+          "required": true
+        }
+      ]
+    },
+    {
+      "id": "com.embabel.guide.domain.FeedbackView",
+      "name": "FeedbackView",
+      "root": {
+        "field": "feedback",
+        "fragment": "com.embabel.guide.domain.FeedbackData"
+      },
+      "relationships": [
+        {
+          "field": "user",
+          "type": "GAVE",
+          "direction": "INCOMING",
+          "target": "com.embabel.guide.domain.GuideUserData",
+          "many": false,
+          "required": false
+        }
+      ]
+    },
+    {
+      "id": "com.embabel.guide.domain.GuideUser",
+      "name": "GuideUser",
+      "root": {
+        "field": "core",
+        "fragment": "com.embabel.guide.domain.GuideUserData"
+      },
+      "relationships": [
+        {
+          "field": "oauthProviders",
+          "type": "HAS_OAUTH_PROVIDER",
+          "direction": "OUTGOING",
+          "target": "com.embabel.guide.domain.OAuthProviderData",
+          "many": true,
+          "required": false
+        },
+        {
+          "field": "persona",
+          "type": "USES_PERSONA",
+          "direction": "OUTGOING",
+          "target": "com.embabel.guide.domain.PersonaData",
+          "many": false,
+          "required": true
+        },
+        {
+          "field": "webUser",
+          "type": "IS_WEB_USER",
+          "direction": "OUTGOING",
+          "target": "com.embabel.guide.domain.WebUserData",
+          "many": false,
+          "required": false
+        }
+      ]
+    },
+    {
+      "id": "com.embabel.guide.domain.GuideWebUser",
+      "name": "GuideWebUser",
+      "root": {
+        "field": "core",
+        "fragment": "com.embabel.guide.domain.GuideUserData"
+      },
+      "relationships": [
+        {
+          "field": "webUser",
+          "type": "IS_WEB_USER",
+          "direction": "OUTGOING",
+          "target": "com.embabel.guide.domain.WebUserData",
+          "many": false,
+          "required": false
+        }
+      ]
+    },
+    {
+      "id": "com.embabel.guide.domain.PersonaView",
+      "name": "PersonaView",
+      "root": {
+        "field": "persona",
+        "fragment": "com.embabel.guide.domain.PersonaData"
+      },
+      "relationships": [
+        {
+          "field": "owner",
+          "type": "OWNED_BY",
+          "direction": "OUTGOING",
+          "target": "com.embabel.guide.domain.GuideUserData",
+          "many": false,
+          "required": true
+        }
+      ]
+    }
+  ]
+}
