@@ -33,7 +33,6 @@ import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import org.springframework.context.annotation.Primary
 import org.springframework.context.annotation.Profile
-import java.util.LinkedList
 import kotlin.random.Random
 
 /**
@@ -93,28 +92,27 @@ class GuideTestConfig {
 }
 
 /**
- * A fake EmbeddingModel that returns random embeddings for testing.
+ * A fake EmbeddingModel whose embeddings are drawn at random, seeded by the text, so a text is given the same
+ * embedding each time: a search for a chunk's text finds that chunk, run after run.
  * Returns 1536-dimensional vectors (same as OpenAI text-embedding-3-small).
  */
 class FakeEmbeddingModel(
     private val dimensions: Int = 1536,
 ) : EmbeddingModel {
 
-    override fun embed(document: Document): FloatArray {
-        return FloatArray(dimensions) { Random.nextFloat() }
+    private fun vector(text: String): FloatArray {
+        val random = Random(text.hashCode())
+        return FloatArray(dimensions) { random.nextFloat() * 2 - 1 }
     }
 
-    override fun embed(texts: List<String>): MutableList<FloatArray> {
-        return texts.map { FloatArray(dimensions) { Random.nextFloat() } }.toMutableList()
-    }
+    override fun embed(text: String): FloatArray = vector(text)
 
-    override fun call(request: EmbeddingRequest): EmbeddingResponse {
-        val output = LinkedList<Embedding>()
-        for (i in request.instructions.indices) {
-            output.add(Embedding(FloatArray(dimensions) { Random.nextFloat() }, i))
-        }
-        return EmbeddingResponse(output)
-    }
+    override fun embed(document: Document): FloatArray = vector(document.text ?: "")
+
+    override fun embed(texts: List<String>): MutableList<FloatArray> = texts.map { vector(it) }.toMutableList()
+
+    override fun call(request: EmbeddingRequest): EmbeddingResponse =
+        EmbeddingResponse(request.instructions.mapIndexed { i, text -> Embedding(vector(text), i) })
 
     override fun dimensions(): Int = dimensions
 }

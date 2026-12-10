@@ -24,17 +24,33 @@
         <embabel-agent.version>1.5.4</embabel-agent.version>
         <spring-ai.version>2.0.1</spring-ai.version>
         <kotlin.version>2.3.21</kotlin.version>
+        <drivine.version>10.1.0</drivine.version>
+        <!-- Snapshots pinned by timestamp: their builds on Drivine 10.1.0. -->
+        <embabel-agent-rag-graph.version>0.6.0-20261210.015217-23</embabel-agent-rag-graph.version>
+        <embabel-chat-store.version>0.7.0-20261210.014953-138</embabel-chat-store.version>
     </properties>
 
     <!-- Jackson 2 on the 2.21 line. This was added for Drivine 0.0.73, which used Jackson 2.21 APIs
          (com.fasterxml.jackson.annotation.JsonSerializeAs) when Spring Boot 4 managed Jackson 2 at 2.19.4.
-         Drivine no longer needs it: 0.6.0 builds on Jackson 2.19.2 and uses no 2.21 API. What still wants
+         Drivine no longer needs it: 10.1.0 builds on Jackson 2.19.2 and uses no 2.21 API. What still wants
          2.20 or later is Boot 4's Jackson 3 (tools.jackson), which uses the Jackson 2 annotations at 2.21,
          and jinjava, the MCP SDK and Tika, which ask for 2.20 or 2.21. Boot 4.1 now manages Jackson 2 at
          2.21.5 itself, so these entries hold databind and core one patch below Boot. Jackson 2 coexists
          with Boot 4's Jackson 3. -->
     <dependencyManagement>
         <dependencies>
+            <!-- The chat store's starter asks for its other modules at 0.7.0-SNAPSHOT, which moves with each
+                 publish: held at the same pinned build as the starter. -->
+            <dependency>
+                <groupId>com.embabel.agent</groupId>
+                <artifactId>embabel-chat-store</artifactId>
+                <version>${embabel-chat-store.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.embabel.agent</groupId>
+                <artifactId>embabel-chat-store-autoconfigure</artifactId>
+                <version>${embabel-chat-store.version}</version>
+            </dependency>
             <dependency>
                 <groupId>com.fasterxml.jackson.core</groupId>
                 <artifactId>jackson-databind</artifactId>
@@ -65,7 +81,9 @@
         <dependency>
             <groupId>com.embabel.agent</groupId>
             <artifactId>embabel-agent-rag-graph</artifactId>
-            <version>0.6.0-SNAPSHOT</version>
+            <!-- The build on Drivine 10.1.0, pinned by its timestamp: 0.6.0-SNAPSHOT moves with each publish,
+                 and the builds before this one are on Drivine 0.5.0. -->
+            <version>${embabel-agent-rag-graph.version}</version>
             <exclusions>
                 <exclusion>
                     <groupId>org.drivine</groupId>
@@ -78,10 +96,11 @@
             <groupId>org.drivine</groupId>
             <artifactId>drivine4j-spring-boot-starter</artifactId>
             <!-- Keep in step with embabel-agent-rag-graph and embabel-chat-store, and with drivineVersion
-                 in codegen-gradle/build.gradle.kts: code compiled against one Drivine minor line need not link
-                 with another (0.0.x does not link with 0.1.x). 0.6.0 is a drop-in for code built on 0.4.1: every
-                 Drivine member those libraries call is still there, checked with javap. -->
-            <version>0.6.0</version>
+                 in codegen-gradle/build.gradle.kts: code compiled against one Drivine line need not link with
+                 another. Both libraries' pinned builds are on 10.1.0. From 0.8.0 Drivine keeps a Postgres or Oracle
+                 graph in store layout 2 and refuses one written in layout 1 (by 0.7.0 and before, as Guide's was by
+                 0.6.0): StoreLayoutUpgrade migrates such a graph at startup, before anything else opens it. -->
+            <version>${drivine.version}</version>
         </dependency>
 
         <!-- Oracle JDBC driver, for the `oracle` profile. Drivine does not bring it. -->
@@ -119,8 +138,8 @@
         <dependency>
             <groupId>com.embabel.agent</groupId>
             <artifactId>embabel-agent-starter-chat-store</artifactId>
-            <!-- 0.7.0 is the first build on Drivine 0.1.x and the stateless object manager. -->
-            <version>0.7.0-SNAPSHOT</version>
+            <!-- The build on Drivine 10.1.0, pinned by its timestamp, as are the chat store's other modules above. -->
+            <version>${embabel-chat-store.version}</version>
         </dependency>
 
         <!-- Embabel BYOK factory classes (bring-your-own-key, no Spring Boot starters) -->
