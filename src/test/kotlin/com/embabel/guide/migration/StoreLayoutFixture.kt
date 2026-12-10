@@ -49,7 +49,10 @@ object StoreLayoutFixture {
     /** The day the stats count users' messages from: between the early session's and the late one's. */
     val STATS_SINCE: Instant = Instant.parse("2026-11-20T00:00:00Z")
 
-    /** A message's embedding with whole-number floats among the rest, which layout 1 held as integers. */
+    /**
+     * A message's embedding with whole-number floats among the rest. On Oracle layout 1 held those as integers; Postgres
+     * kept them as `1.0`, so there it reads back unchanged, with nothing to rewrite.
+     */
     private val MESSAGE_EMBEDDING = FloatArray(1536) { i -> if (i % 7 == 0) (i % 3).toFloat() else i / 1536f }
 
     /** A word of the sample repository's text, for the text search. */

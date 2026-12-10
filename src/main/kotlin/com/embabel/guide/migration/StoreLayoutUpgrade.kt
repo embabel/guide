@@ -19,10 +19,9 @@ import org.drivine.migration.MigrationReport.Status
 import org.drivine.migration.StoreLayoutMigration
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.config.BeanPostProcessor
-import org.springframework.boot.context.properties.bind.Binder
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
-import org.springframework.core.env.Environment
 
 /**
  * Moves a Postgres or Oracle graph that Guide wrote on Drivine 0.7.0 or earlier (store layout 1) to the layout Drivine
@@ -36,6 +35,7 @@ import org.springframework.core.env.Environment
  * 2. Where Drivine refuses the graph, a dry run of [StoreLayoutMigration], told what layout 1 can't tell by
  *    [declarations]. It writes nothing. A dry run that finds values not of their declared kind, or keys a uniqueness
  *    constraint may find colliding, or a graph it can't migrate, fails startup with its report, the graph unchanged.
+ *    Undeclared values are not refused: they are kept as layout 1 held them, and logged as candidates.
  * 3. The migration, which rewrites each row once, in batches, and stamps the graph. A migration stopped part way (the
  *    process killed, a statement failed) is resumed by the next start. One that doesn't end migrated fails startup.
  *
@@ -57,12 +57,14 @@ class StoreLayoutUpgrade : BeanPostProcessor {
 
     private val logger = LoggerFactory.getLogger(StoreLayoutUpgrade::class.java)
 
-    /** What the last start did, by database: for tests and for reading in a debugger. Null where nothing was migrated. */
-    val reports: MutableMap<String, MigrationReport?> = linkedMapOf()
+    private val upgraded = linkedMapOf<String, MigrationReport?>()
+
+    /** What this start did, by database looked at: the migration's report, or null where Drivine accepted the graph as it was. */
+    val reports: Map<String, MigrationReport?> get() = upgraded
 
     override fun postProcessAfterInitialization(bean: Any, beanName: String): Any {
         if (bean is DatabaseRegistry) {
-            bean.databaseNames.forEach { name -> reports[name] = upgrade(name, bean.connectionProvider(name)) }
+            bean.databaseNames.forEach { name -> upgraded[name] = upgrade(name, bean.connectionProvider(name)) }
         }
         return bean
     }
@@ -72,7 +74,7 @@ class StoreLayoutUpgrade : BeanPostProcessor {
         if (provider !is JdbcConnectionProvider || provider.type !in LAYOUT_STORES || provider.schemaRefusal != null) return null
         try {
             provider.connect().release()
-            logger.info("Store layout of database '{}': current, nothing to migrate", name)
+            logger.info("Store layout of database '{}': Drivine accepts the graph, nothing to migrate", name)
             return null
         } catch (e: StoreLayoutException) {
             logger.warn("Store layout of database '{}': Drivine refuses graph '{}' as it stands ({}). Migrating it.", name, e.graph, e.message)
@@ -137,7 +139,8 @@ class StoreLayoutUpgrade : BeanPostProcessor {
 
         /**
          * What layout 1 can't tell of the graph Guide writes: the RAG store's nodes, the chat store's with Guide's user
-         * as its stored user, and Guide's own. Guide keeps no float or date in a chunk's metadata, which no fragment declares.
+         * as its stored user, and Guide's own. A chunk's metadata is declared by no fragment: Guide's own transformers put
+         * text there, and a float or date an ingest's reader put there is kept as layout 1 held it, logged as a candidate.
          */
         val declarations: List<Declaration> by lazy {
             (RagStoreLayoutDeclarations.all() +
@@ -155,11 +158,7 @@ class StoreLayoutUpgradeConfiguration {
         /** Static, as a post-processor is made before the configuration it is declared in. */
         @JvmStatic
         @Bean
-        fun storeLayoutUpgrade(environment: Environment): BeanPostProcessor =
-            if (Binder.get(environment).bind("guide.store-layout.migrate-on-startup", Boolean::class.javaObjectType).orElse(true) != false) {
-                StoreLayoutUpgrade()
-            } else {
-                object : BeanPostProcessor {}
-            }
+        @ConditionalOnProperty(name = ["guide.store-layout.migrate-on-startup"], havingValue = "true", matchIfMissing = true)
+        fun storeLayoutUpgrade(): StoreLayoutUpgrade = StoreLayoutUpgrade()
     }
 }

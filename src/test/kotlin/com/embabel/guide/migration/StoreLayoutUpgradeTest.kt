@@ -1,6 +1,7 @@
 package com.embabel.guide.migration
 
 import com.fasterxml.jackson.databind.ObjectMapper
+import org.drivine.connection.StoreLayoutException
 import org.drivine.migration.MigrationReport.Status
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -12,6 +13,7 @@ import org.junit.jupiter.api.Order
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
 import org.junit.jupiter.api.TestMethodOrder
+import org.junit.jupiter.api.assertThrows
 import org.springframework.context.ApplicationContext
 import org.testcontainers.utility.MountableFile
 
@@ -42,13 +44,18 @@ class StoreLayoutUpgradeTest {
     fun startPostgres() {
         postgres = GuideOnPostgres()
         postgres.createDatabase(FRESH)
-        postgres.createDatabase(UPGRADED)
         postgres.containerHandle.copyFileToContainer(
             MountableFile.forClasspathResource("store-layout-1/guide.sql.gz"), "/tmp/guide.sql.gz",
         )
+        listOf(UPGRADED, INVALID, OFF).forEach(::restoreFixture)
+    }
+
+    /** A new database holding the layout-1 fixture. */
+    private fun restoreFixture(database: String) {
+        postgres.createDatabase(database)
         postgres.exec(
             "sh", "-c",
-            "gunzip -c /tmp/guide.sql.gz | psql -v ON_ERROR_STOP=1 -q -U ${GuideOnPostgres.USER} -d $UPGRADED",
+            "gunzip -c /tmp/guide.sql.gz | psql -v ON_ERROR_STOP=1 -q -U ${GuideOnPostgres.USER} -d $database",
         )
     }
 
@@ -59,7 +66,7 @@ class StoreLayoutUpgradeTest {
     @Order(1)
     fun `a new database starts, in the current layout, with Guide's schema ensured`() {
         postgres.start(FRESH).use { context ->
-            assertNull(upgrade(context).reports[DATASOURCE], "Nothing to migrate on a new database")
+            assertAccepted(context, "Nothing to migrate on a new database")
             assertEquals(CURRENT_LAYOUT, layout(FRESH))
             assertGuideSchema(FRESH)
         }
@@ -84,13 +91,49 @@ class StoreLayoutUpgradeTest {
     @Order(3)
     fun `a second start finds the database migrated, and changes nothing`() {
         postgres.start(UPGRADED).use { context ->
-            assertNull(upgrade(context).reports[DATASOURCE], "Nothing to migrate the second time")
+            assertAccepted(context, "Nothing to migrate the second time")
             assertEquals(CURRENT_LAYOUT, layout(UPGRADED))
             assertEquals(expected, read(context))
         }
     }
 
+    @Test
+    @Order(4)
+    fun `a dry run that finds a value it can't migrate stops startup, and the database is left as it was`() {
+        postgres.exec(
+            "psql", "-v", "ON_ERROR_STOP=1", "-U", GuideOnPostgres.USER, "-d", INVALID, "-c",
+            "UPDATE drivine_node SET props = jsonb_set(props, '{emailVerificationExpiry}', '\"not a date\"') " +
+                "WHERE labels @> '[\"WebUser\"]' AND props->>'id' = '${StoreLayoutFixture.WEB_USER_ID}'",
+        )
+        val failure = assertThrows<Exception> { postgres.start(INVALID).close() }
+        assertTrue(
+            generateSequence<Throwable>(failure) { it.cause }.any { "not migrated" in (it.message ?: "") },
+            "Startup failed for another reason: $failure",
+        )
+        assertEquals(LAYOUT_1, layout(INVALID), "Nothing was written")
+    }
+
+    @Test
+    @Order(5)
+    fun `with the migration turned off, Drivine refuses a layout-1 database`() {
+        val failure = assertThrows<Exception> {
+            postgres.start(OFF, "--guide.store-layout.migrate-on-startup=false").close()
+        }
+        assertTrue(
+            generateSequence<Throwable>(failure) { it.cause }.any { it is StoreLayoutException },
+            "Startup failed for another reason: $failure",
+        )
+        assertEquals(LAYOUT_1, layout(OFF))
+    }
+
     private fun upgrade(context: ApplicationContext) = context.getBean(StoreLayoutUpgrade::class.java)
+
+    /** That the upgrade looked at the datasource, and Drivine took the graph as it was. */
+    private fun assertAccepted(context: ApplicationContext, message: String) {
+        val reports = upgrade(context).reports
+        assertTrue(reports.containsKey(DATASOURCE), "The upgrade never looked at '$DATASOURCE': $reports")
+        assertNull(reports[DATASOURCE], message)
+    }
 
     /** What [StoreLayoutFixture.read] gives, as its JSON reads back, to compare with what the earlier Drivine read. */
     private fun read(context: ApplicationContext): Map<*, *> =
@@ -124,6 +167,8 @@ class StoreLayoutUpgradeTest {
         const val DATASOURCE = "neo"
         const val FRESH = "fresh"
         const val UPGRADED = "upgraded"
+        const val INVALID = "invalid"
+        const val OFF = "off"
         const val LAYOUT_1 = "drivine:7"
         const val CURRENT_LAYOUT = "drivine:17"
     }
