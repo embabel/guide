@@ -60,7 +60,7 @@ class GoogleOAuthService(
             .retrieve()
             .body(Map::class.java) ?: throw OAuthException("Failed to fetch Google user info")
 
-        logger.info("Google user info: sub={}, email={}", userInfo["sub"], userInfo["email"])
+        logger.info("Google user info: sub={}", userInfo["sub"])
 
         return OAuthUserInfo(
             provider = "google",

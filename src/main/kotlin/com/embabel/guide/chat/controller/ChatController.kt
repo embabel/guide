@@ -26,8 +26,8 @@ class ChatController(
      */
     @MessageMapping("chat.send")
     fun receive(principal: Principal, payload: ChatMessage) {
-        logger.info("ChatController received message from webUser {} in session {}: {}",
-            principal.name, payload.sessionId, payload.body)
+        logger.info("ChatController received message from webUser {} in session {}: {} chars",
+            principal.name, payload.sessionId, payload.body.length)
         jesseService.receiveMessage(
             sessionId = payload.sessionId,
             fromWebUserId = principal.name,

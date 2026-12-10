@@ -74,7 +74,7 @@ class GitHubOAuthService(
         val userId = profile["id"]?.toString()
             ?: throw OAuthException("Missing id in GitHub response")
 
-        logger.info("GitHub user info: id={}, login={}, email={}", userId, profile["login"], email)
+        logger.info("GitHub user info: id={}, login={}", userId, profile["login"])
 
         return OAuthUserInfo(
             provider = "github",

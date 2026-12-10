@@ -112,12 +112,12 @@ class EmailService(
             }
             val response = sg.api(request)
             if (response.statusCode in 200..299) {
-                logger.info("Verification email sent to {}", to)
+                logger.info("Verification email sent")
             } else {
-                logger.error("SendGrid returned {} for {}: {}", response.statusCode, to, response.body)
+                logger.error("SendGrid returned {}", response.statusCode)
             }
         } catch (e: Exception) {
-            logger.error("Failed to send verification email to {}: {}", to, e.message, e)
+            logger.error("Failed to send verification email: {}", e.message, e)
         }
     }
 }

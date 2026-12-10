@@ -182,16 +182,15 @@ embabel:
 logging:
   level:
     com.embabel.agent.rag: INFO
-    com.embabel.agent.rag.tools: DEBUG
-    com.embabel.agent.rag.pipeline: DEBUG
-    # Drivine logging
+    # The RAG, graph and chat-store libraries log search queries, entity names and session titles at DEBUG
+    # (derived from users' messages), so those loggers are at INFO here and at DEBUG only in 'local' below.
+    com.embabel.agent.rag.tools: INFO
+    com.embabel.agent.rag.pipeline: INFO
+    # Drivine logging. Its statements carry their parameters, the values Guide stores (users' messages
+    # among them), so statement logging is on only in the opt-in 'local' profile at the end of this file.
     org.drivine: WARN
-    org.drivine.manager: DEBUG
-    org.drivine.logger: DEBUG          # drivine query statements (StatementLogger) — full Cypher + params
-    org.drivine.transaction: WARN
-    com.embabel.agent.rag.graph: DEBUG # GraphObjectManagerStore provisioning / search
-    # Chat store debugging
-    com.embabel.chat.store: DEBUG
+    com.embabel.agent.rag.graph: INFO # GraphObjectManagerStore provisioning / search
+    com.embabel.chat.store: INFO
     # WebSocket and Chat logging
     org.springframework.web.socket: INFO
     org.springframework.messaging: INFO
@@ -287,3 +286,20 @@ database:
       # and a Cloud Run deploy runs the new revision beside the old one until it takes the traffic,
       # so two pools must fit: without a setting the pool was 40, and the next deploy could not start.
       poolMax: ${POSTGRES_POOL_MAX:5}
+
+---
+# Local profile — add it for development: spring.profiles.active=local,<store>. It logs every Drivine
+# statement with its parameters, so never activate it on a deployment that holds users' data.
+spring:
+  config:
+    activate:
+      on-profile: local
+
+logging:
+  level:
+    org.drivine.manager: DEBUG
+    com.embabel.agent.rag.tools: DEBUG
+    com.embabel.agent.rag.pipeline: DEBUG
+    com.embabel.agent.rag.graph: DEBUG
+    com.embabel.chat.store: DEBUG
+    org.drivine.logger: DEBUG          # drivine query statements (StatementLogger) — full Cypher + params

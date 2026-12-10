@@ -165,7 +165,7 @@ class PersonaIngestionService(
             val json = text.trim().removePrefix("```json").removePrefix("```").removeSuffix("```").trim()
             objectMapper.readValue(json, ClassifyResponse::class.java)
         } catch (e: Exception) {
-            logger.debug("Failed to parse LLM classify response: {}", text)
+            logger.debug("Failed to parse LLM classify response of {} chars", text.length)
             ClassifyResponse(safe = false, reason = "Could not parse safety check response.")
         }
     }

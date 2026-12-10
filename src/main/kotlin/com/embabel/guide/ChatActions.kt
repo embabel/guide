@@ -71,11 +71,11 @@ class ChatActions(
         logger.info("[TRACE] Conversation has {} messages", messages.size)
         for (i in messages.indices) {
             val msg = messages[i]
-            logger.info("[TRACE]   msg[{}]: role={}, content='{}'", i, msg.role,
-                msg.content.truncate(80))
+            logger.info("[TRACE]   msg[{}]: role={}, content of {} chars", i, msg.role,
+                msg.content.length)
         }
-        logger.info("[TRACE] lastResult type={}, value={}",
-            context.lastResult()?.javaClass?.simpleName ?: "null", context.lastResult())
+        logger.info("[TRACE] lastResult type={}",
+            context.lastResult()?.javaClass?.simpleName ?: "null")
         val guideUser = getGuideUser(context.user())
         if (guideUser == null) {
             logger.error("Cannot respond: guideUser is null for context user {}", context.user())
@@ -88,10 +88,10 @@ class ChatActions(
         try {
             val snapshot = messages.toList()
             val lastMsg = snapshot.lastOrNull()
-            logger.info("[TRACE] User turn: {} with {} conversation messages, last: role={}, content='{}'",
+            logger.info("[TRACE] User turn: {} with {} conversation messages, last: role={}, content of {} chars",
                 context.user(), snapshot.size,
                 lastMsg?.role ?: "none",
-                lastMsg?.content?.truncate(100) ?: "none")
+                lastMsg?.content?.length ?: 0)
 
             val templateModel = buildTemplateModel(guideUser, snapshot)
 
@@ -104,8 +104,8 @@ class ChatActions(
                     val check = classifyMessage(userContent, snapshot, context, guideUser, templateModel)
                     category = check.category
                     quickResponse = check.response
-                    logger.info("[CLASSIFY RESULT] input='{}' category={}",
-                        userContent.truncate(), category)
+                    logger.info("[CLASSIFY RESULT] input of {} chars, category={}",
+                        userContent.length, category)
                 } catch (e: Exception) {
                     logger.error("[CLASSIFY] Classification FAILED, falling back to full pipeline: {}", e.message, e)
                 }
@@ -124,8 +124,8 @@ class ChatActions(
                     val userContent = (snapshot.last() as? UserMessage)?.content ?: ""
                     try {
                         val commandResult = executeCommands(userContent, guideUser, context, templateModel)
-                        logger.info("[COMMAND] summary='{}', ragRequest='{}'",
-                            commandResult.summary.truncate(100), commandResult.ragRequest?.truncate(100))
+                        logger.info("[COMMAND] summary of {} chars, ragRequest of {} chars",
+                            commandResult.summary.length, commandResult.ragRequest?.length ?: 0)
 
                         // Send the command summary as a message (with narration for voice mode)
                         val summaryMessage = AssistantMessage(commandResult.summary)
@@ -134,7 +134,7 @@ class ChatActions(
 
                         // If there's a leftover informational request, fall through to RAG
                         if (commandResult.ragRequest != null) {
-                            logger.info("[COMMAND] Falling through to RAG for: {}", commandResult.ragRequest)
+                            logger.info("[COMMAND] Falling through to RAG with a request of {} chars", commandResult.ragRequest.length)
                             // Replace the user message with the extracted rag request for the RAG pipeline
                             val ragMessage = AssistantMessage(
                                 buildRendering(context, guideUser)
@@ -158,8 +158,8 @@ class ChatActions(
 
             val assistantMessage = buildRendering(context, guideUser)
                 .respondWithSystemPrompt(conversation, templateModel)
-            logger.info("[TRACE] LLM response: '{}'",
-                assistantMessage.content.truncate(100))
+            logger.info("[TRACE] LLM response of {} chars",
+                assistantMessage.content.length)
             computeAndCacheNarration(assistantMessage, conversation, guideUser, context)
             sendResponse(assistantMessage, conversation, context)
         } catch (e: Exception) {
