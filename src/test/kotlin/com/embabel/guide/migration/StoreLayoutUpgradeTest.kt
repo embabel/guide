@@ -175,6 +175,6 @@ class StoreLayoutUpgradeTest {
         const val INVALID = "invalid"
         const val OFF = "off"
         const val LAYOUT_1 = "drivine:7"
-        const val CURRENT_LAYOUT = "drivine:17"
+        const val CURRENT_LAYOUT = "drivine:19"
     }
 }
