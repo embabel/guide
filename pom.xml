@@ -24,7 +24,7 @@
         <embabel-agent.version>1.5.4</embabel-agent.version>
         <spring-ai.version>2.0.1</spring-ai.version>
         <kotlin.version>2.3.21</kotlin.version>
-        <drivine.version>10.1.0</drivine.version>
+        <drivine.version>12.1.0</drivine.version>
         <!-- Snapshots pinned by timestamp: their builds on Drivine 10.1.0. -->
         <embabel-agent-rag-graph.version>0.6.0-20261210.015217-23</embabel-agent-rag-graph.version>
         <embabel-chat-store.version>0.7.0-20261210.014953-138</embabel-chat-store.version>

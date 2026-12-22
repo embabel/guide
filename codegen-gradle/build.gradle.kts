@@ -19,7 +19,7 @@ plugins {
 group = "com.embabel.guide"
 version = "0.1.0-SNAPSHOT"
 
-val drivineVersion = "10.1.0"
+val drivineVersion = "12.1.0"
 
 repositories {
     mavenCentral()
